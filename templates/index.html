@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse - Track GCP Updates</title>
+    <meta name="description" content="Explore and search the latest BigQuery release notes, filter updates, and share them directly on X (Twitter).">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="dark-theme">
+    <!-- Background Gradients -->
+    <div class="bg-gradient-glow orb-1"></div>
+    <div class="bg-gradient-glow orb-2"></div>
+    
+    <!-- App Shell -->
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i data-lucide="database"></i>
+                    <div class="pulse-ring"></div>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery <span>Release Pulse</span></h1>
+                    <p class="tagline">Stay updated with Google Cloud BigQuery developments</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="status-badge" id="syncStatus">
+                    <span class="status-dot green"></span>
+                    <span class="status-text">Connected</span>
+                </div>
+                <button class="btn btn-primary btn-refresh" id="btnRefresh" title="Refresh Release Notes">
+                    <i data-lucide="refresh-cw" class="icon-refresh"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Layout -->
+        <div class="main-layout">
+            
+            <!-- Sidebar / Control Panel -->
+            <aside class="control-panel">
+                <div class="card panel-card">
+                    <div class="panel-section">
+                        <label for="searchInput" class="section-label">
+                            <i data-lucide="search"></i> Search Updates
+                        </label>
+                        <div class="search-wrapper">
+                            <input type="text" id="searchInput" placeholder="Search keywords, features, SQL..." autocomplete="off">
+                            <button id="btnClearSearch" class="btn-clear-search" style="display: none;">
+                                <i data-lucide="x"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="panel-divider"></div>
+                    
+                    <div class="panel-section">
+                        <span class="section-label">
+                            <i data-lucide="filter"></i> Filter by Type
+                        </span>
+                        <div class="filter-pills" id="typeFilters">
+                            <button class="filter-pill active" data-type="all">All</button>
+                            <button class="filter-pill" data-type="Feature">
+                                <span class="dot feat"></span> Feature
+                                <span class="count" id="count-Feature">0</span>
+                            </button>
+                            <button class="filter-pill" data-type="Announcement">
+                                <span class="dot ann"></span> Announcement
+                                <span class="count" id="count-Announcement">0</span>
+                            </button>
+                            <button class="filter-pill" data-type="Issue">
+                                <span class="dot issue"></span> Issue
+                                <span class="count" id="count-Issue">0</span>
+                            </button>
+                            <button class="filter-pill" data-type="Deprecation">
+                                <span class="dot dep"></span> Deprecation
+                                <span class="count" id="count-Deprecation">0</span>
+                            </button>
+                            <button class="filter-pill" data-type="General">
+                                <span class="dot gen"></span> General
+                                <span class="count" id="count-General">0</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="panel-divider"></div>
+                    
+                    <div class="panel-section">
+                        <span class="section-label">
+                            <i data-lucide="arrow-up-down"></i> Sort Order
+                        </span>
+                        <div class="sort-selector">
+                            <button class="btn-sort active" id="sortNewest" title="Newest First">
+                                <i data-lucide="sort-desc"></i> Newest
+                            </button>
+                            <button class="btn-sort" id="sortOldest" title="Oldest First">
+                                <i data-lucide="sort-asc"></i> Oldest
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="panel-divider"></div>
+                    
+                    <div class="panel-footer-info">
+                        <div class="stats-row">
+                            <span>Total Entries:</span>
+                            <strong id="statTotalEntries">0</strong>
+                        </div>
+                        <div class="stats-row">
+                            <span>Total Items:</span>
+                            <strong id="statTotalItems">0</strong>
+                        </div>
+                        <div class="stats-row">
+                            <span>Last Sync:</span>
+                            <span id="statLastSync" class="val">Never</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+            
+            <!-- Feed Timeline Area -->
+            <main class="feed-area">
+                <!-- Alert Area for Errors -->
+                <div class="alert-banner" id="errorBanner" style="display: none;">
+                    <i data-lucide="alert-triangle"></i>
+                    <span class="alert-message">Failed to load releases.</span>
+                    <button class="btn-close-alert" id="btnCloseAlert"><i data-lucide="x"></i></button>
+                </div>
+
+                <!-- Skeleton Loading -->
+                <div class="timeline-skeleton" id="timelineSkeleton">
+                    <div class="skeleton-day-node">
+                        <div class="skeleton-date"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                    <div class="skeleton-day-node">
+                        <div class="skeleton-date"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                </div>
+                
+                <!-- Empty State -->
+                <div class="empty-state" id="emptyState" style="display: none;">
+                    <div class="empty-icon-wrapper">
+                        <i data-lucide="sparkles" class="empty-sparkles"></i>
+                        <i data-lucide="search" class="empty-search"></i>
+                    </div>
+                    <h3>No matching updates found</h3>
+                    <p>Try adjusting your search keywords or filters to find what you're looking for.</p>
+                    <button class="btn btn-secondary" id="btnResetFilters">Reset Filters</button>
+                </div>
+                
+                <!-- Timeline Feed -->
+                <div class="timeline-feed" id="timelineFeed">
+                    <!-- Day entries will be injected here -->
+                </div>
+            </main>
+            
+        </div>
+    </div>
+    
+    <!-- Glassmorphic Tweet Composer Modal -->
+    <div class="modal-overlay" id="tweetModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>
+                    <i data-lucide="twitter" class="brand-color"></i>
+                    Compose Tweet
+                </h3>
+                <button class="btn-close-modal" id="btnCloseModal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                
+                <!-- Mock Twitter Card Preview -->
+                <div class="tweet-preview-card">
+                    <div class="tweet-preview-header">
+                        <div class="user-avatar">
+                            <div class="avatar-fallback">BQ</div>
+                        </div>
+                        <div class="user-details">
+                            <span class="user-name">BigQuery Release Pulse</span>
+                            <span class="user-handle">@bq_release_pulse</span>
+                        </div>
+                        <div class="verified-badge">
+                            <svg viewBox="0 0 24 24" aria-label="Verified account" class="verified-svg"><g><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.99-3.818-3.99-.48 0-.94.1-1.348.27C14.825 2.515 13.512 1.5 12 1.5s-2.825 1.015-3.422 2.28c-.407-.17-.867-.27-1.348-.27-2.108 0-3.818 1.78-3.818 3.99 0 .495.084.965.238 1.4-1.273.65-2.148 2.02-2.148 3.6 0 1.58.875 2.95 2.148 3.6-.154.435-.238.905-.238 1.4 0 2.21 1.71 3.99 3.818 3.99.48 0 .94-.1 1.348-.27.597 1.265 1.91 2.28 3.422 2.28s2.825-1.015 3.422-2.28c.407.17.867.27 1.348.27 2.108 0 3.818-1.78 3.818-3.99 0-.495-.084-.965-.238-1.4 1.273-.65 2.148-2.02 2.148-3.6zm-12.5 4L6 12.5l1.5-1.5 2.5 2.5 6.5-6.5 1.5 1.5-8 8z"></path></g></svg>
+                        </div>
+                    </div>
+                    
+                    <div class="tweet-preview-content">
+                        <textarea id="tweetTextarea" placeholder="What's happening?"></textarea>
+                    </div>
+                    
+                    <div class="tweet-preview-meta">
+                        <span class="tweet-time" id="tweetPreviewTime">12:00 PM · Jun 21, 2026</span>
+                        <span class="tweet-source">· Release Pulse Web Client</span>
+                    </div>
+                    
+                    <div class="tweet-preview-stats">
+                        <span><strong>0</strong> Retweets</span>
+                        <span><strong>0</strong> Quote Tweets</span>
+                        <span><strong>0</strong> Likes</span>
+                    </div>
+                </div>
+                
+                <div class="character-counter-wrapper">
+                    <span class="char-count-text"><span id="charCount">0</span> / 280 characters</span>
+                    <div class="progress-ring-container">
+                        <svg class="progress-ring" width="24" height="24">
+                            <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.1)" stroke-width="2" fill="transparent" r="10" cx="12" cy="12"/>
+                            <circle class="progress-ring__circle" stroke="#6366f1" stroke-width="2" fill="transparent" r="10" cx="12" cy="12" id="charProgressCircle"/>
+                        </svg>
+                    </div>
+                </div>
+                
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btnCopyTweet">
+                    <i data-lucide="copy" class="btn-icon"></i>
+                    <span>Copy Text</span>
+                </button>
+                <button class="btn btn-primary btn-tweet-post" id="btnPostTweet">
+                    <i data-lucide="send" class="btn-icon"></i>
+                    <span>Post to X</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification Toast -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Script Entry -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
